@@ -65,8 +65,6 @@ See <http://artscene.textfiles.com/vt100/>
 | cursor.vt         | Cursor Control Examples in VT100                                 |
 | delay.vt          | A Small Delay                                                    |
 | demo.vt           | Alan's Impressive Demonstration                                  |
-| dirty.vt          | Someone Having an Awful Amount of Fun                            |
-| dogs.vt           | Fucking Dogs                                                     |
 | dont-wor.vt       | George Custer's Last Stand: Don't Worry, be Happy                |
 | dontworry.vt      | Man Being Shot with Arrows: Don't Worry, Be Happy                |
 | duckpaint.vt      | Duck Painting                                                    |
@@ -101,7 +99,6 @@ See <http://artscene.textfiles.com/vt100/>
 | peace.vt          | Imagine World Peace by John G. Poupore                           |
 | prey.vt           | Klingon Bird of Prey                                             |
 | prey_col.vt       | Klingon Bird of Prey                                             |
-| safesex.vt        | Safe Sex (Literally)                                             |
 | shuttle.vt        | Technology, Who Needs It                                         |
 | skyway.vt         | Disneyland's Skyway, by Don Bertino                              |
 | snowing           | Merry Christmas from Woodrow                                     |

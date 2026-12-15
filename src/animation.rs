@@ -74,8 +74,6 @@ pub fn descriptions() -> &'static HashMap<&'static str, &'static str> {
         m.insert("cursor.vt", "Cursor Control Examples in VT100");
         m.insert("delay.vt", "A Small Delay");
         m.insert("demo.vt", "Alan's Impressive Demonstration");
-        m.insert("dirty.vt", "Someone Having an Awful Amount of Fun");
-        m.insert("dogs.vt", "Fucking Dogs");
         m.insert(
             "dont-wor.vt",
             "George Custer's Last Stand: Don't Worry, be Happy",
@@ -116,7 +114,6 @@ pub fn descriptions() -> &'static HashMap<&'static str, &'static str> {
         m.insert("peace.vt", "Imagine World Peace by John G. Poupore");
         m.insert("prey.vt", "Klingon Bird of Prey");
         m.insert("prey_col.vt", "Klingon Bird of Prey");
-        m.insert("safesex.vt", "Safe Sex (Literally)");
         m.insert("shuttle.vt", "Technology, Who Needs It");
         m.insert("skyway.vt", "Disneyland's Skyway, by Don Bertino");
         m.insert("snowing", "Merry Christmas from Woodrow");
