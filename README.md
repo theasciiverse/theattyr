@@ -1,3 +1,13 @@
+> **Play it with Asciiverse.** With [av](https://asciiverse.sh), the Asciiverse
+> client:
+>
+> ```
+> av install theattyr
+> av play theattyr
+> ```
+>
+> The original README follows.
+
 ## TheaTTYr 🎥
 
 A terminal theater for playing [VT100 art and animations](http://artscene.textfiles.com/vt100).
