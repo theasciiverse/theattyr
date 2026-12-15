@@ -1,5 +1,9 @@
 use std::{
     io::{BufReader, Cursor},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
     time::{Duration, Instant},
 };
 use tachyonfx::{
@@ -9,7 +13,7 @@ use tachyonfx::{
 use vt100::Parser;
 
 use crate::{
-    animation::{descriptions, Animation, Animations},
+    animation::{descriptions, Animation, Animations, VT100_COLS, VT100_ROWS},
     charset::Charsets,
     event::{handle_key_events, Event, EventHandler},
     fps::Fps,
@@ -90,12 +94,21 @@ impl App {
             self.is_toggled = false;
             self.list_state.select(Some(position));
         } else if self.args.file.is_some() {
-            color_eyre::eyre::bail!("unknown file, please select one of {:?}", self.animations)
+            color_eyre::eyre::bail!("unknown file, please select one of {:?}", self.animations);
         }
         // A file given on the command line plays at once, once the first
         // draw has measured the area it plays in.
         let mut play_file = self.args.file.is_some();
-        while self.is_running {
+        // SIGTERM and SIGHUP end it like q, so the terminal is put back
+        let stop = Arc::new(AtomicBool::new(false));
+        for signal in [
+            signal_hook::consts::SIGTERM,
+            #[cfg(unix)]
+            signal_hook::consts::SIGHUP,
+        ] {
+            signal_hook::flag::register(signal, Arc::clone(&stop))?;
+        }
+        while self.is_running && !stop.load(Ordering::Relaxed) {
             terminal.draw(|frame| self.draw(frame, list_width))?;
             if play_file {
                 play_file = false;
@@ -117,11 +130,8 @@ impl App {
                 }
                 Event::Key(key_event) => handle_key_events(key_event, &mut self)?,
                 Event::Mouse(_) => {}
-                Event::Resize(_, _) => {
-                    self.animation
-                        .parser
-                        .set_size(self.animation_area.height, self.animation_area.width);
-                }
+                // the animation keeps its 80x24; the next draw re-centres it
+                Event::Resize(_, _) => {}
             }
         }
         Ok(())
@@ -249,6 +259,10 @@ impl App {
     }
 
     pub fn start_animation(&mut self) {
+        // make room for the whole 80 columns; Tab brings the list back
+        if self.animation_area.width < VT100_COLS {
+            self.is_toggled = false;
+        }
         let selected = self.list_state.selected().unwrap_or_default();
         let data = Animations::get(&self.animations[selected].clone())
             .expect("no animation found")
@@ -258,7 +272,7 @@ impl App {
             is_rendered: false,
             len: data.len() as u64,
             reader: BufReader::new(Cursor::new(data)),
-            parser: Parser::new(self.animation_area.height, self.animation_area.width, 0),
+            parser: Parser::new(VT100_ROWS, VT100_COLS, 0),
             started: Instant::now(),
             consumed: 0,
             // ten bits on the line for every byte: start, eight data, stop

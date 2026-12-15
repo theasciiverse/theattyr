@@ -12,6 +12,11 @@ use vt100::Parser;
 
 use crate::charset::Charsets;
 
+/// The VT100's screen, which every animation is drawn for: they wrap at
+/// column 80 and scroll at row 24.
+pub const VT100_ROWS: u16 = 24;
+pub const VT100_COLS: u16 = 80;
+
 #[derive(Embed)]
 #[folder = "vt100"]
 pub struct Animations;
@@ -66,8 +71,18 @@ impl Widget for &mut Animation {
         {
             self.consumed += bytes_read as u64;
             self.parser.process(&self.charsets.translate(&chunk));
+            // the VT100's 80x24, centred in the area (cut if it is smaller)
+            let (rows, cols) = self.parser.screen().size();
+            let width = cols.min(area.width);
+            let height = rows.min(area.height);
+            let screen = Rect {
+                x: area.x + (area.width - width) / 2,
+                y: area.y + (area.height - height) / 2,
+                width,
+                height,
+            };
             let pseudo_term = PseudoTerminal::new(self.parser.screen());
-            pseudo_term.render(area, buf);
+            pseudo_term.render(screen, buf);
             if self.consumed >= self.len {
                 self.is_rendered = true;
             }
