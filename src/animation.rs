@@ -1,13 +1,16 @@
 use std::{
     collections::HashMap,
-    io::{BufRead, BufReader, Cursor},
+    io::{BufReader, Cursor, Read},
     sync::OnceLock,
+    time::Instant,
 };
 
 use ratatui::{buffer::Buffer, layout::Rect, widgets::Widget};
 use rust_embed::Embed;
 use tui_term::widget::PseudoTerminal;
 use vt100::Parser;
+
+use crate::charset::Charsets;
 
 #[derive(Embed)]
 #[folder = "vt100"]
@@ -20,8 +23,16 @@ pub struct Animation {
     pub reader: BufReader<Cursor<Vec<u8>>>,
     /// VT100 parser.
     pub parser: Parser,
-    /// Buffer.
-    pub buffer: String,
+    /// When playback started.
+    pub started: Instant,
+    /// Bytes fed to the parser so far.
+    pub consumed: u64,
+    /// Length of the animation in bytes.
+    pub len: u64,
+    /// Playback speed in bytes per second, as a serial line delivers them.
+    pub bytes_per_sec: u64,
+    /// The VT100 character sets in effect.
+    pub charsets: Charsets,
 }
 
 impl Default for Animation {
@@ -30,7 +41,11 @@ impl Default for Animation {
             is_rendered: true,
             reader: BufReader::new(Cursor::new(Vec::new())),
             parser: Parser::default(),
-            buffer: String::new(),
+            started: Instant::now(),
+            consumed: 0,
+            len: 0,
+            bytes_per_sec: 1920,
+            charsets: Charsets::default(),
         }
     }
 }
@@ -40,13 +55,20 @@ impl Widget for &mut Animation {
     where
         Self: Sized,
     {
-        let mut line_buffer = String::new();
-        if let Ok(bytes_read) = self.reader.read_line(&mut line_buffer) {
-            self.buffer += &line_buffer;
-            self.parser.process(self.buffer.as_bytes());
+        // VT100 animations keep time by the speed of the serial line: feed
+        // the terminal the bytes a line at that speed would have delivered
+        // by now. Each byte goes in once; the parser keeps its own state.
+        let due = (self.started.elapsed().as_secs_f64() * self.bytes_per_sec as f64) as u64;
+        let mut chunk = Vec::new();
+        if let Ok(bytes_read) = (&mut self.reader)
+            .take(due.saturating_sub(self.consumed))
+            .read_to_end(&mut chunk)
+        {
+            self.consumed += bytes_read as u64;
+            self.parser.process(&self.charsets.translate(&chunk));
             let pseudo_term = PseudoTerminal::new(self.parser.screen());
             pseudo_term.render(area, buf);
-            if bytes_read == 0 {
+            if self.consumed >= self.len {
                 self.is_rendered = true;
             }
         }

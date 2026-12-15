@@ -27,6 +27,10 @@ pub struct Args {
     /// Target FPS value.
     #[arg(env, short, long, default_value = "60.0")]
     pub fps: f32,
+
+    /// Playback speed as a serial line's baud rate (19200 is the VT100's fastest).
+    #[arg(env, short, long, default_value = "19200")]
+    pub baud: u64,
 }
 
 #[cfg(test)]

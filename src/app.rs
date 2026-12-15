@@ -10,6 +10,7 @@ use vt100::Parser;
 
 use crate::{
     animation::{descriptions, Animation, Animations},
+    charset::Charsets,
     event::{handle_key_events, Event, EventHandler},
     fps::Fps,
     Args,
@@ -91,8 +92,16 @@ impl App {
         } else if self.args.file.is_some() {
             color_eyre::eyre::bail!("unknown file, please select one of {:?}", self.animations)
         }
+        // A file given on the command line plays at once, once the first
+        // draw has measured the area it plays in.
+        let mut play_file = self.args.file.is_some();
         while self.is_running {
             terminal.draw(|frame| self.draw(frame, list_width))?;
+            if play_file {
+                play_file = false;
+                self.start_animation();
+                self.event_handler.sender.send(Event::Tick)?;
+            }
             let event = self.event_handler.next()?;
             match event {
                 Event::Tick => {
@@ -247,9 +256,14 @@ impl App {
             .into_owned();
         self.animation = Animation {
             is_rendered: false,
+            len: data.len() as u64,
             reader: BufReader::new(Cursor::new(data)),
             parser: Parser::new(self.animation_area.height, self.animation_area.width, 0),
-            buffer: String::new(),
+            started: Instant::now(),
+            consumed: 0,
+            // ten bits on the line for every byte: start, eight data, stop
+            bytes_per_sec: (self.args.baud / 10).max(1),
+            charsets: Charsets::default(),
         };
         self.effect.reset();
     }
